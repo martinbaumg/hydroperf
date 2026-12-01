@@ -27,7 +27,7 @@ SUEUR_MAX = 2.5
 PERTE_VISEE = 0.015
 PART_MIN, PART_MAX, PART_SANS_DUREE = 0.5, 0.8, 0.6
 PLAFOND, PLAFOND_PESEES = 0.8, 1.0
-INTERVALLE_MIN, INTERVALLE_MAX = 5 * 60, 20 * 60
+INTERVALLE_MIN, INTERVALLE_MAX = 4 * 60, 20 * 60
 GORGEES_MAX = 3
 R_EFFORT_DUR = 1.1   # 1 gorgée visée au-dessus, 2 en dessous (3 seulement pour rattraper un retard)
 ATTENTE_RECUP_MAX = 15 * 60
@@ -335,11 +335,12 @@ def plan_pour(ml_par_min, visees):
     if ml_par_min <= 0:
         return 20, 1
     t = visees * g / ml_par_min
-    if t > 20:
-        return 20, max(1, min(GORGEES_MAX, int(20 * ml_par_min / g)))
-    if t >= 5:
+    i_min, i_max = INTERVALLE_MIN // 60, INTERVALLE_MAX // 60
+    if t > i_max:
+        return i_max, max(1, min(GORGEES_MAX, int(i_max * ml_par_min / g)))
+    if t >= i_min:
         return round(t), visees
-    return 5, max(1, min(GORGEES_MAX, int(5 * ml_par_min / g)))
+    return i_min, max(1, min(GORGEES_MAX, int(i_min * ml_par_min / g)))
 
 
 def prevoir(c):

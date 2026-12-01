@@ -92,10 +92,10 @@ def test_footing_sans_capteur():
     reinitialiser(capteur_cardio=False)
     s = sortie({"sport": "course", "seance": "footing", "duree": 60, "bidons": [{"volume": 500, "type": "eau"}]}, 3600)
     assert s["source_effort"] == "seance"
-    # Les alertes respectent 5 à 20 min d'écart et 1 à 3 gorgées
+    # Les alertes respectent 4 à 20 min d'écart et 1 à 3 gorgées
     temps = [g[0] for g in s["gorgees"]]
     ecarts = [b - a for a, b in zip([0] + temps, temps)]
-    assert all(300 <= e <= 1200 for e in ecarts), ecarts
+    assert all(240 <= e <= 1200 for e in ecarts), ecarts
     assert all(1 <= g[1] / 30 <= 3 for g in s["gorgees"])
     proche(s["bu"] / 1000, s["a_boire_cumul"] / 1000, 0.07)
 

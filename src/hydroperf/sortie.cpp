@@ -12,7 +12,7 @@
 //
 //   Sueur    = min(S_base × R_effort × R_météo, 2,5 L/h)
 //   À boire  = min(f × Sueur, plafond)       f selon la durée prévue, entre 0,5 et 0,8
-//   Compteur += À boire chaque seconde ; alerte dès 1 à 3 gorgées selon l'effort (au moins 5 min après la
+//   Compteur += À boire chaque seconde ; alerte dès 2 gorgées, 1 à effort dur (au moins 4 min après la
 //   précédente) ou au bout de 20 min ; N = min(3, ⌊compteur / gorgée⌋) gorgées, au moins 1.
 // =====================================================================================
 
@@ -30,7 +30,7 @@ static const float PERTE_VISEE = 0.015;             // finir avec au plus 1,5 % 
 static const float PART_MIN = 0.5, PART_MAX = 0.8, PART_SANS_DUREE = 0.6;
 static const float PLAFOND = 0.8;                   // L/h : haut de la fourchette de l'ACSM
 static const float PLAFOND_PESEES = 1.0;            // L/h : si les pesées montrent qu'il transpire beaucoup
-static const int INTERVALLE_MIN = 5 * 60;           // secondes minimum entre deux alertes
+static const int INTERVALLE_MIN = 4 * 60;           // secondes minimum entre deux alertes
 static const int INTERVALLE_MAX = 20 * 60;          // rappel de sécurité
 // Gorgées visées par alerte selon l'intensité : plus l'effort est dur, plus on boit par petites quantités
 // (l'estomac se vide moins vite et on a du mal à avaler en soufflant fort)

@@ -954,9 +954,9 @@ function afficherPreparation() {
     // Composition facultative, lue sur l'étiquette (sinon : valeurs de référence de l'EFSA et de l'AIS)
     const connue = b.sodium >= 0 || b.glucides >= 0;
     const compo = b.type === "eau" ? "" : connue
-      ? `<div class="petit texte2">Lis l'étiquette, pour 100 mL de boisson prête à boire :</div>`
-        + `<div class="champs"><label class="champ">Sodium<span><input type="text" inputmode="decimal" data-bidon="${i}" data-champ="sodium" value="${Math.max(0, b.sodium) / 10}"> mg</span></label>`
-        + `<label class="champ">Glucides<span><input type="text" inputmode="decimal" data-bidon="${i}" data-champ="glucides" value="${Math.max(0, b.glucides) / 10}"> g</span></label></div>`
+      ? `<div class="petit texte2">Recopie l'étiquette « valeurs nutritionnelles pour 100 mL » de la boisson prête à boire : les glucides (le total, pas « dont sucres ») et le sel.</div>`
+        + `<div class="champs"><label class="champ">Glucides<span><input type="text" inputmode="decimal" data-bidon="${i}" data-champ="glucides" value="${nombre(Math.max(0, b.glucides) / 10)}"> g</span></label>`
+        + `<label class="champ">Sel<span><input type="text" inputmode="decimal" data-bidon="${i}" data-champ="sel_g" value="${nombre(Math.max(0, b.sodium) / 4000, 2)}"> g</span></label></div>`
         + `<button class="lien" data-compo="${i}">Je ne connais pas la composition</button>`
       : `<button class="lien" data-compo="${i}">Je connais la composition</button>`;
     return `<div class="bidon"><div class="bidon-titre"><span class="point" style="background:${BOISSONS[b.type].couleur}"></span>Bidon ${i + 1}</div>`
@@ -1057,7 +1057,7 @@ function afficherLive() {
     ? `Rythme actuel : ${pluriel(e.plan.gorgees, "gorgée")} toutes les ${e.plan.intervalle} min. L'objectif s'ajuste à ton effort et à la chaleur. On part du principe que tu bois à chaque consigne.`
     : "");
   const gorgee = config ? config.reglages.gorgee : 30;
-  texte("pourquoi", e.calcul ? `${explication(e.calcul)} En retard : ${volume(e.calcul.compteur)} ; je te préviens dès ${pluriel(e.plan.gorgees, "gorgée")} (${volume(e.plan.gorgees * gorgee)}, selon ton effort), au moins 5 min après la dernière alerte et au plus tard au bout de 20 min.` : "");
+  texte("pourquoi", e.calcul ? `${explication(e.calcul)} En retard : ${volume(e.calcul.compteur)} ; je te préviens dès ${pluriel(e.plan.gorgees, "gorgée")} (${volume(e.plan.gorgees * gorgee)}, selon ton effort), au moins 4 min après la dernière alerte et au plus tard au bout de 20 min.` : "");
   texte("live_objectif", e.duree_prevue ? `objectif ${volume(e.objectif)}` : `objectif du moment : ${volume(e.objectif)}`);
   $("[data-barre]").style.width = `${Math.min(100, ratio * 100)}%`;
   texte("fc", e.fc ?? "–");
@@ -1344,7 +1344,7 @@ function afficherResume() {
     [`${tot.rappels}`, "alertes"],
     [nombre(r.gorgees.length ? r.gorgees.reduce((a, x) => a + x[1], 0) / r.gorgees.length / g : 0), "gorgées par alerte en moyenne"],
     [`${tot.sodium_perdu} mg`, `sodium perdu (${tot.sodium_apporte} mg apportés)`],
-    [`${tot.glucides} g`, "glucides apportés"],
+    [`${tot.glucides} g`, `glucides apportés (${Math.round(tot.glucides / Math.max(r.duree / 3600, 0.5))} g par heure, 60 au plus)`],
   ].filter(Boolean);
   $("[data-res-chiffres]").innerHTML = chiffres.map(([v, l]) =>
     `<div class="tuile"><span class="moyen">${v}</span><span class="texte2 petit">${l}</span></div>`).join("");
@@ -2034,7 +2034,7 @@ document.addEventListener("input", ev => {
   if (el.dataset.champ === "duree" && !el.dataset.bidon) { prep.duree = Math.max(0, Math.round(lireNombre(el.value))); noterTrio("duree"); afficherCalculs(); }
   else if (el.dataset.champ === "distance") { prep.distance = Math.max(0, depuisAffichageDistance(lireNombre(el.value))); noterTrio("distance"); afficherCalculs(); }
   else if (el.dataset.bidon !== undefined && el.dataset.champ === "volume") prep.bidons[el.dataset.bidon].volume = depuisAffichageVolume(Number(el.value) || 0);
-  else if (el.dataset.bidon !== undefined && el.dataset.champ === "sodium") prep.bidons[el.dataset.bidon].sodium = Math.max(0, Math.round(lireNombre(el.value) * 10));
+  else if (el.dataset.bidon !== undefined && el.dataset.champ === "sel_g") prep.bidons[el.dataset.bidon].sodium = Math.max(0, Math.round(lireNombre(el.value) * 4000));
   else if (el.dataset.bidon !== undefined && el.dataset.champ === "glucides") prep.bidons[el.dataset.bidon].glucides = Math.max(0, Math.round(lireNombre(el.value) * 10));
   else if (el.dataset.champ === "allure") { prep.allure = lireAllure(el.value); noterTrio("rythme"); afficherCalculs(); }
   else if (el.dataset.champ === "vitesse") { prep.vitesse = Math.max(0, lireNombre(el.value)); noterTrio("rythme"); afficherCalculs(); }
