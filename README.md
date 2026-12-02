@@ -4,6 +4,12 @@ Boîtier de rappel d'hydratation pour la course, le trail et le vélo, à base d
 
 Pendant la sortie, le boîtier estime l'eau perdue en transpirant et prévient quand boire : vibration et/ou bip, LED, et un écran qui affiche le nombre de gorgées et la boisson à prendre. Il se règle depuis une appli web servie par l'ESP32 sur son propre Wi-Fi, sans Internet.
 
+| Documentation | |
+|---|---|
+| [Manuel utilisateur](docs/manuel_utilisateur.pdf) | Utiliser le boîtier et l'appli |
+| [Documentation développeur](docs/developpeur.md) | Matériel, câblage, boîtier 3D, réparation, API, algorithme |
+| [Algorithme d'hydratation](docs/algorithme_hydroperf_complet.pdf) | Formules, sources et exemples |
+
 ## Matériel
 
 - ESP32 WROOM avec 16 Mo de flash (`esp32dev`, une FireBeetle ESP32 marche aussi)
@@ -11,8 +17,10 @@ Pendant la sortie, le boîtier estime l'eau perdue en transpirant et prévient q
 - LED rouge 3 mm et sa résistance
 - Module vibreur Grove
 - Buzzer
+- Batterie LiPo, module de charge TP4056 et interrupteur
+- Boîtier imprimé en 3D (`boitier/`)
 
-Le schéma électrique du sprint 1 et le calcul de la résistance sont dans [docs/sprint1_schema_electrique.pdf](docs/sprint1_schema_electrique.pdf).
+Le schéma de câblage est dans [docs/cablage.svg](docs/cablage.svg), le schéma électrique du sprint 1 dans [docs/sprint1_schema_electrique.pdf](docs/sprint1_schema_electrique.pdf).
 
 ## Brochage
 
@@ -45,6 +53,8 @@ web/index.html        appli web, intégrée au firmware
 outils/
   faux_boitier.py     imite la carte pour tester l'appli sur l'ordinateur
   test_algo.py        tests de l'algorithme
+boitier/              boîtier imprimé en 3D (STL, STEP et script qui les génère)
+docs/                 manuel, documentation développeur, câblage, algorithme
 archives/             anciennes versions, non compilées
 ```
 
@@ -104,3 +114,7 @@ Le faux boîtier reprend l'API et l'algorithme de `sortie.cpp` : toute modificat
 | L'envoi échoue | Câble USB de charge seulement, ou maintenir BOOT pendant l'envoi. |
 | La carte redémarre en boucle | Moins de 16 Mo de flash : adapter `board_upload.flash_size` et `board_build.partitions`. |
 | hydroperf.local ne répond pas | « DNS privé » activé sur le téléphone : utiliser http://192.168.4.1. |
+
+## Licence
+
+Programme sous licence MIT ; plans du boîtier et documentation sous licence CC BY-SA 4.0. Voir [LICENSE](LICENSE).

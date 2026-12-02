@@ -13,7 +13,7 @@ HydroPerf est un petit boîtier qui se porte au poignet ou sur le guidon pendant
 | Vibreur | Au fond, contre le poignet | Vibre 3 fois à chaque alerte |
 | Buzzer | Sous le petit trou du couvercle | Bipe 3 fois si tu l'as activé |
 | Bouton marche/arrêt | Côté droit | Allume et éteint le boîtier |
-| Prise USB | Côté gauche | Recharge et mise à jour |
+| Prise USB | Côté gauche | Mise à jour du programme |
 | Passants | Devant et derrière | Pour passer un bracelet |
 
 **Lire l'écran pendant une alerte.** À gauche, les barres pleines indiquent le nombre de gorgées à boire, de 1 à 3. À droite, la goutte et le nom de la boisson indiquent le bidon : EAU, ELECTRO (électrolytes), ISO (isotonique) ou MAISON. Sur l'exemple ci-dessous : 2 gorgées de boisson isotonique.
@@ -24,9 +24,7 @@ HydroPerf est un petit boîtier qui se porte au poignet ou sur le guidon pendant
 
 ### Charger le boîtier
 
-Branche un câble USB sur la prise du côté gauche.
-
-> **À compléter :** durée de charge, autonomie et voyant de charge.
+> **À compléter :** prise à utiliser pour la recharge, durée de charge, autonomie et voyant de charge.
 
 ### Allumer et se connecter
 

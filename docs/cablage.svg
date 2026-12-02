@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 500" width="900" height="500" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#17323F">
+  <defs>
+    <g id="masse"><path d="M0 0 V8 M-9 8 H9 M-6 12 H6 M-3 16 H3" stroke="#17323F" stroke-width="2" fill="none"/></g>
+  </defs>
+  <rect width="900" height="500" fill="#FFFFFF"/>
+  <text x="450" y="28" font-size="18" font-weight="bold" text-anchor="middle">HydroPerf : câblage</text>
+
+  <!-- Alimentation (d'après le schéma du sprint 1) -->
+  <rect x="20" y="190" width="100" height="70" rx="8" fill="#EEF8FC" stroke="#0F6F96" stroke-width="2"/>
+  <text x="70" y="218" text-anchor="middle" font-weight="bold">Batterie</text>
+  <text x="70" y="236" text-anchor="middle">LiPo 3,7 V</text>
+  <rect x="150" y="190" width="100" height="70" rx="8" fill="#EEF8FC" stroke="#0F6F96" stroke-width="2"/>
+  <text x="200" y="218" text-anchor="middle" font-weight="bold">TP4056</text>
+  <text x="200" y="236" text-anchor="middle">charge USB</text>
+  <path d="M120 210 H150" stroke="#D9382E" stroke-width="3"/><text x="135" y="204" text-anchor="middle" font-size="11">B+</text>
+  <path d="M120 245 H150" stroke="#17323F" stroke-width="3"/><text x="135" y="270" text-anchor="middle" font-size="11">B−</text>
+  <!-- interrupteur sur OUT+ -->
+  <path d="M250 210 H268" stroke="#D9382E" stroke-width="3"/>
+  <circle cx="270" cy="210" r="3" fill="#17323F"/><path d="M270 210 L292 198" stroke="#17323F" stroke-width="2.5"/><circle cx="296" cy="210" r="3" fill="#17323F"/>
+  <text x="283" y="188" text-anchor="middle" font-size="11">marche/arrêt</text>
+  <path d="M296 210 H340" stroke="#D9382E" stroke-width="3"/>
+  <path d="M250 245 H340" stroke="#17323F" stroke-width="3"/>
+  <text x="200" y="290" text-anchor="middle" font-size="11">OUT+ / OUT−</text>
+
+  <!-- ESP32 -->
+  <rect x="340" y="60" width="150" height="400" rx="10" fill="#17323F"/>
+  <text x="415" y="92" text-anchor="middle" fill="#FFFFFF" font-weight="bold" font-size="15">ESP32</text>
+  <text x="415" y="110" text-anchor="middle" fill="#BFE8FA" font-size="11">WROOM, 16 Mo</text>
+  <g fill="#FFFFFF" font-size="12">
+    <text x="350" y="214">VIN</text><text x="350" y="249">GND</text>
+    <text x="480" y="144" text-anchor="end">3V3</text>
+    <text x="480" y="174" text-anchor="end">GPIO 21</text>
+    <text x="480" y="204" text-anchor="end">GPIO 22</text>
+    <text x="480" y="274" text-anchor="end">GPIO 26</text>
+    <text x="480" y="344" text-anchor="end">GPIO 4</text>
+    <text x="480" y="414" text-anchor="end">GPIO 17</text>
+  </g>
+  <text x="415" y="450" text-anchor="middle" fill="#BFE8FA" font-size="11">USB : programme</text>
+
+  <!-- OLED -->
+  <rect x="660" y="120" width="200" height="100" rx="8" fill="#EEF8FC" stroke="#0F6F96" stroke-width="2"/>
+  <text x="790" y="160" text-anchor="middle" font-weight="bold">Écran OLED</text>
+  <text x="790" y="178" text-anchor="middle" font-size="11">SSD1306, 128 × 64</text>
+  <text x="790" y="194" text-anchor="middle" font-size="11">I2C</text>
+  <g font-size="11"><text x="668" y="144">VDD</text><text x="668" y="174">SDA</text><text x="668" y="204">SCK</text></g>
+  <path d="M490 140 H660" stroke="#D9382E" stroke-width="2.5"/>
+  <path d="M490 170 H660" stroke="#2E7DD9" stroke-width="2.5"/>
+  <path d="M490 200 H660" stroke="#E0A400" stroke-width="2.5"/>
+  <path d="M860 170 H880 V185" stroke="#17323F" stroke-width="2.5" fill="none"/><use href="#masse" x="880" y="185"/>
+  <text x="868" y="163" font-size="11">GND</text>
+
+  <!-- LED -->
+  <path d="M490 270 H555" stroke="#7A4FD0" stroke-width="2.5"/>
+  <rect x="555" y="262" width="50" height="16" rx="3" fill="#FFFFFF" stroke="#17323F" stroke-width="2"/>
+  <text x="580" y="298" text-anchor="middle" font-size="11">150 à 220 Ω</text>
+  <path d="M605 270 H660" stroke="#7A4FD0" stroke-width="2.5"/>
+  <rect x="660" y="245" width="200" height="50" rx="8" fill="#FFE9E6" stroke="#D9382E" stroke-width="2"/>
+  <text x="760" y="275" text-anchor="middle" font-weight="bold">LED rouge 3 mm</text>
+  <path d="M860 270 H880 V282" stroke="#17323F" stroke-width="2.5" fill="none"/><use href="#masse" x="880" y="282"/>
+
+  <!-- Vibreur -->
+  <path d="M490 340 H660" stroke="#7A4FD0" stroke-width="2.5"/>
+  <rect x="660" y="315" width="200" height="50" rx="8" fill="#EEF8FC" stroke="#0F6F96" stroke-width="2"/>
+  <text x="760" y="338" text-anchor="middle" font-weight="bold">Vibreur Grove</text>
+  <text x="760" y="354" text-anchor="middle" font-size="11">SIG · VCC → 3V3 · GND</text>
+  <path d="M860 340 H880 V352" stroke="#17323F" stroke-width="2.5" fill="none"/><use href="#masse" x="880" y="352"/>
+
+  <!-- Buzzer -->
+  <path d="M490 410 H660" stroke="#7A4FD0" stroke-width="2.5"/>
+  <rect x="660" y="385" width="200" height="50" rx="8" fill="#EEF8FC" stroke="#0F6F96" stroke-width="2"/>
+  <text x="760" y="415" text-anchor="middle" font-weight="bold">Buzzer</text>
+  <path d="M860 410 H880 V422" stroke="#17323F" stroke-width="2.5" fill="none"/><use href="#masse" x="880" y="422"/>
+
+  <!-- Légende -->
+  <g font-size="11">
+    <rect x="20" y="340" width="290" height="120" rx="8" fill="#F7FBFD" stroke="#CFE6EF"/>
+    <text x="34" y="362" font-weight="bold">Légende</text>
+    <path d="M34 382 H64" stroke="#D9382E" stroke-width="3"/><text x="74" y="386">alimentation (+)</text>
+    <path d="M34 402 H64" stroke="#17323F" stroke-width="3"/><text x="74" y="406">masse (GND), reliée au GND de l’ESP32</text>
+    <path d="M34 422 H64" stroke="#2E7DD9" stroke-width="3"/><path d="M34 428 H64" stroke="#E0A400" stroke-width="3"/><text x="74" y="430">I2C de l'écran (SDA, SCK)</text>
+    <path d="M34 448 H64" stroke="#7A4FD0" stroke-width="3"/><text x="74" y="452">signaux de commande</text>
+  </g>
+</svg>
