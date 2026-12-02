@@ -23,8 +23,7 @@ const char* NOM_RESEAU = "hydroperf";
 extern const uint8_t INDEX_HTML_DEBUT[] asm("_binary_web_index_html_start");
 extern const uint8_t INDEX_HTML_FIN[] asm("_binary_web_index_html_end");
 
-// Icônes de l'appli (web/icones), intégrées de la même façon : onglet du navigateur
-// et icône sur l'écran d'accueil de l'iPhone ("Ajouter à l'écran d'accueil")
+// Icônes (web/icones), intégrées de la même façon
 #define FICHIER_INTEGRE(nom)                                                   \
   extern const uint8_t nom##_debut[] asm("_binary_web_icones_" #nom "_start"); \
   extern const uint8_t nom##_fin[] asm("_binary_web_icones_" #nom "_end");
@@ -226,9 +225,11 @@ static void definirRoutes() {
       retour["distance_reelle"] = round(km * 10) / 10;
       corrigerDerniereSortie(km);
     }
+    bool peseeIci = false;  // pesée faite dans le questionnaire (sans bilan avant)
     if (recu["pesee"].is<JsonObjectConst>()) {
       JsonDocument pesee;
-      if (sortiePesee(recu["pesee"], pesee.to<JsonObject>())) retour["pesee"] = pesee;
+      peseeIci = sortiePesee(recu["pesee"], pesee.to<JsonObject>());
+      if (peseeIci) retour["pesee"] = pesee;
     }
     // Le bilan vérifié juste avant (eau bue, distance, pesée) accompagne les réponses
     for (JsonPairConst kv : dernierBilan.as<JsonObjectConst>())
@@ -242,7 +243,8 @@ static void definirRoutes() {
                   retour["a_bu"].as<const char*>(), retour["dosage"].as<const char*>());
     JsonDocument rep;
     rep["ok"] = true;
-    if (!retour["pesee"].isNull()) rep["pesee"] = retour["pesee"];
+    // La pesée du bilan a déjà été montrée à l'utilisateur : on ne renvoie que celle du questionnaire
+    if (peseeIci) rep["pesee"] = retour["pesee"];
     envoyerJson(rep);
   });
 

@@ -100,7 +100,7 @@ void setup() {
   }
   Serial.printf("OLED OK a l'adresse 0x%02X\n", adresse);
 
-  oled.clearDisplay();               // remet tous les pixels à zéro
+  oled.clearDisplay();
   oled.setTextColor(SSD1306_WHITE);
   oled.setTextSize(2);
   oled.setCursor(0, 0);

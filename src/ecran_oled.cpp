@@ -1,5 +1,5 @@
 // Écran OLED 0.96" SSD1306 (128x64, une couleur) en I2C
-// Même fonctions que ecran.cpp (version ST7735) : le reste de HydroPerf ne change pas.
+// Mêmes fonctions que ecran.cpp (version ST7735)
 // Branchement : GND -> GND   VDD -> 3V3 ou VCC   SCK -> IO22   SDA -> IO21
 #include "ecran.h"
 #include <Wire.h>
@@ -89,7 +89,7 @@ void ecranInit() {
   oled.setTextColor(SSD1306_WHITE);
   oled.cp437(true);
   oled.setTextWrap(false);
-  oled.clearDisplay();  // remet tous les pixels à zéro au démarrage
+  oled.clearDisplay();
   oled.display();
   allume = false;
   allumer();

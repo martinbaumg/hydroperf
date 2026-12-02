@@ -35,7 +35,7 @@ void prevoir(JsonVariantConst config, JsonVariant prevision);
 // S_base (course et vélo), AT_ref, k et nombre de pesées, pour l'affichage du profil
 void calibrationEtat(JsonObject o);
 
-// Pesée de fin de sortie (questionnaire) : {"poids_apres", "reste":"vides|quart|moitie|pleins", "hors"}
+// Pesée de fin de sortie (bilan ou questionnaire) : {"poids_apres", "reste":"vides|quart|moitie|pleins", "hors"}
 // Ajoute un point de calibration au profil. false si la dernière sortie n'avait pas de pesée.
 bool sortiePesee(JsonVariantConst recu, JsonObject resultat);
 

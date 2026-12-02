@@ -583,6 +583,8 @@ const $ = (sel, racine = document) => racine.querySelector(sel);
 const $$ = (sel, racine = document) => [...racine.querySelectorAll(sel)];
 const texte = (cle, valeur) => $$(`[data-v="${cle}"]`).forEach(e => e.textContent = valeur);
 const nombre = (x, decimales = 1) => x.toLocaleString("fr-FR", {minimumFractionDigits: decimales, maximumFractionDigits: decimales});
+// k (par °C) en % par degré : "3" ou "3,9"
+const pourcentDegre = k => { const x = Math.round(k * 1000) / 10; return x.toLocaleString("fr-FR", {maximumFractionDigits: 1}); };
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 const deux = n => String(n).padStart(2, "0");
 
@@ -647,10 +649,23 @@ function valeurChamp(el, v) {
 }
 
 // « Pourquoi cette consigne ? » : le calcul en une phrase
-function explication(c) {
+// ressenti : la température de la sortie, pour expliquer le facteur météo (prévision)
+// Sodium d'une boisson (mg/L) écrit comme sur une étiquette : pour 100 mL (1 g de sel = 400 mg de sodium)
+function texteSodium(mgL) {
+  return `Soit ${Math.round(Math.max(0, mgL) / 10)} mg de sodium pour 100 mL (1 g de sel = 400 mg de sodium).`;
+}
+
+function explication(c, ressenti) {
   if (!c) return "";
   const plafond = c.a_boire >= c.plafond - 0.005 ? ` (plafond de ${nombre(c.plafond)} L/h)` : "";
-  return `Sueur ${nombre(c.sueur, 2)} L/h = ${nombre(c.s_base, 2)} (ta base) × ${nombre(c.r_effort, 2)} (effort) × ${nombre(c.r_meteo, 2)} (météo). `
+  let meteo = "météo";
+  if (ressenti != null && c.at_ref != null && c.k != null) {
+    const ecart = Math.round(ressenti - c.at_ref);
+    meteo = ecart ? `météo : ${temperature(ressenti)} au lieu de ${temperature(c.at_ref)}, ${ecart > 0 ? "+" : "−"}${pourcentDegre(c.k)} % par degré`
+      : `météo : ${temperature(ressenti)}, comme ta référence`;
+  }
+  return `Sueur ${nombre(c.sueur, 2)} L/h = ${nombre(c.s_base, 2)} (ta base, sortie longue tranquille) × ${nombre(c.r_effort, 2)} (effort) × ${nombre(c.r_meteo, 2)} (${meteo}). `
+    + `L'effort et la chaleur comptent à part : le type de séance ne change pas le % par degré. `
     + `Tu en compenses ${Math.round(c.part * 100)} %, soit ${nombre(c.a_boire, 2)} L/h${plafond}.`;
 }
 
@@ -957,6 +972,7 @@ function afficherPreparation() {
       ? `<div class="petit texte2">Recopie l'étiquette « valeurs nutritionnelles pour 100 mL » de la boisson prête à boire : les glucides (le total, pas « dont sucres ») et le sel.</div>`
         + `<div class="champs"><label class="champ">Glucides<span><input type="text" inputmode="decimal" data-bidon="${i}" data-champ="glucides" value="${nombre(Math.max(0, b.glucides) / 10)}"> g</span></label>`
         + `<label class="champ">Sel<span><input type="text" inputmode="decimal" data-bidon="${i}" data-champ="sel_g" value="${nombre(Math.max(0, b.sodium) / 4000, 2)}"> g</span></label></div>`
+        + `<div class="petit texte2" data-sodium-bidon="${i}">${texteSodium(b.sodium)}</div>`
         + `<button class="lien" data-compo="${i}">Je ne connais pas la composition</button>`
       : `<button class="lien" data-compo="${i}">Je connais la composition</button>`;
     return `<div class="bidon"><div class="bidon-titre"><span class="point" style="background:${BOISSONS[b.type].couleur}"></span>Bidon ${i + 1}</div>`
@@ -1006,7 +1022,7 @@ function afficherPrevision(p) {
     ? `Sur ${dureeMinutes(p.duree_estimee)}, tu perdras environ ${volume(p.perte)} d'eau et ${p.sodium} mg de sodium.`
     : `Tu transpires environ ${nombre(p.transpiration)} L par heure à cette allure.`);
   afficherCalculs(p.duree_estimee);
-  texte("prev_calcul", explication(p.calcul));
+  texte("prev_calcul", explication(p.calcul, prep && prep.ressenti));
   texte("duree_detail", p.duree_estimee ? `Durée calculée avec ton fractionné : ${dureeMinutes(p.duree_estimee)}` : "");
   const alerte = $('[data-v="prev_alerte"]');
   const manque = p.objectif - p.capacite;
@@ -1057,7 +1073,7 @@ function afficherLive() {
     ? `Rythme actuel : ${pluriel(e.plan.gorgees, "gorgée")} toutes les ${e.plan.intervalle} min. L'objectif s'ajuste à ton effort et à la chaleur. On part du principe que tu bois à chaque consigne.`
     : "");
   const gorgee = config ? config.reglages.gorgee : 30;
-  texte("pourquoi", e.calcul ? `${explication(e.calcul)} En retard : ${volume(e.calcul.compteur)} ; je te préviens dès ${pluriel(e.plan.gorgees, "gorgée")} (${volume(e.plan.gorgees * gorgee)}, selon ton effort), au moins 4 min après la dernière alerte et au plus tard au bout de 20 min.` : "");
+  texte("pourquoi", e.calcul ? `${explication(e.calcul, e.ressenti)} En retard : ${volume(e.calcul.compteur)} ; je te préviens dès ${pluriel(e.plan.gorgees, "gorgée")} (${volume(e.plan.gorgees * gorgee)}, selon ton effort), au moins 4 min après la dernière alerte et au plus tard au bout de 20 min.` : "");
   texte("live_objectif", e.duree_prevue ? `objectif ${volume(e.objectif)}` : `objectif du moment : ${volume(e.objectif)}`);
   $("[data-barre]").style.width = `${Math.min(100, ratio * 100)}%`;
   texte("fc", e.fc ?? "–");
@@ -1160,10 +1176,17 @@ document.addEventListener("click", () => {
 function messagePesee(p) {
   let m = `Pesée enregistrée : pendant cette sortie, tu as transpiré environ ${nombre(p.sueur, 2)} L par heure.`;
   if (p.reference != null) {
-    m += `\n\nTa transpiration de référence devient ${nombre(p.reference, 2)} L/h`
-      + (p.nb_pesees > 1 ? ` : c'est la moyenne de tes ${p.nb_pesees} pesées,` : " :")
-      + ` ramenée à une sortie longue tranquille à ${temperature(p.at_ref)} ressentis`
-      + (p.r_effort && Math.abs(p.r_effort - 1) > 0.03 ? ` (cette sortie était ${p.r_effort > 1 ? "plus" : "moins"} intense que ça).` : ".");
+    // Ce qui sépare la sueur mesurée de la référence : l'effort de la sortie, puis la chaleur
+    const effort = p.r_effort && Math.abs(p.r_effort - 1) > 0.01
+      ? `cette sortie était ${p.r_effort > 1 ? "plus" : "moins"} intense qu'une sortie longue tranquille` : "";
+    const chaleur = p.ressenti != null && Math.abs(p.ressenti - p.at_ref) >= 1
+      ? `il faisait ${temperature(p.ressenti)} au lieu de ${temperature(p.at_ref)}` : "";
+    const ecarts = [effort, chaleur].filter(Boolean).join(", et ");
+    const ramenee = p.ramenee != null && ecarts
+      ? `Ramenée à une sortie longue tranquille à ${temperature(p.at_ref)} ressentis, cette pesée donne ${nombre(p.ramenee, 2)} L/h (${ecarts}). ` : "";
+    m += `\n\n${ramenee}Ta transpiration de référence ${p.nb_pesees > 1 ? "devient" : "est maintenant de"} ${nombre(p.reference, 2)} L/h`
+      + (p.nb_pesees > 1 ? ` : c'est la moyenne de tes ${p.nb_pesees} pesées, ${ramenee ? "toutes ramenées ainsi" : `ramenées à une sortie longue tranquille à ${temperature(p.at_ref)} ressentis`}.`
+        : ` pour une sortie longue tranquille à ${temperature(p.at_ref)} ressentis.`);
   }
   return m;
 }
@@ -1314,7 +1337,7 @@ function afficherResume() {
   texte("res_bu_detail", `sur ${volume(tot.a_boire)} conseillés et ${volume(tot.perdue)} perdus en transpirant`);
   texte("res_poids", `À l'arrivée, tu as perdu environ ${nombre(tot.perte_poids)} % de ton poids en eau (à ne pas dépasser : 2 %).`);
   if (r.bu_saisi) texte("res_bu_detail", `(eau bue que tu as indiquée) sur ${volume(tot.a_boire)} conseillés et ${volume(tot.perdue)} perdus en transpirant`);
-  // Juste après la sortie : le bilan à vérifier, puis le questionnaire ; un résumé rouvert depuis le tableau de bord n'en a plus
+  // Bilan à vérifier juste après la sortie, pas quand on rouvre le résumé depuis l'accueil
   const bilan = !!r.bilanAFaire && !r.depuisHistorique;
   const carteBilan = $("[data-res-bilan]");
   if (bilan && carteBilan.hidden) {
@@ -1387,8 +1410,7 @@ function afficherResume() {
     if (bandes.length && bandes[bandes.length - 1][1] === debut) bandes[bandes.length - 1][1] = fin;
     else bandes.push([debut, fin]);
   });
-  // Allure (course, trail) ou vitesse (vélo), seulement si un capteur la mesure
-  // La courbe n'existe que si un capteur a mesuré la vitesse (une distance saisie à la fin ne suffit pas)
+  // Allure ou vitesse : seulement si un capteur l'a mesurée (une distance saisie à la fin ne suffit pas)
   $('[data-graphique="rythme"]').closest(".carte").hidden = !(!r.mesures || r.mesures.vitesse);
   texte("res_titre_rythme", velo ? "Vitesse (km/h)" : "Allure (min/km)");
   tracer($('[data-graphique="rythme"]'), velo
@@ -1436,10 +1458,12 @@ function afficherConfig() {
     const aRef = (f) => temperature(cal[f].at_ref ?? cal.at_ref);
     texte("profil_sueur", `Course : ${nombre(cal.course.s_base, 2)} L/h à ${aRef("course")} · Vélo : ${nombre(cal.velo.s_base, 2)} L/h à ${aRef("velo")} `
       + `ressentis, pour une sortie longue.`);
-    texte("profil_sueur_source", cal.pesees
-      ? `Calculée avec ${pluriel(cal.pesees, "pesée")}. Effet de la chaleur : +${nombre(cal.k * 100)} % par degré`
-        + `${cal.k_personnel ? ", calculé avec tes pesées." : " (valeur par défaut : il faut deux pesées à au moins 8 °C d'écart pour le personnaliser)."}`
-      : "Estimée avec ton poids (course) et ta FTP (vélo). Active les pesées pour l'affiner.");
+    texte("profil_sueur_source", (cal.pesees
+      ? `Calculée avec ${pluriel(cal.pesees, "pesée")}, ${cal.pesees > 1 ? "chacune ramenée" : "ramenée"} à une sortie longue tranquille avec ton cœur, ta puissance ou ton allure. `
+        + `Effet de la chaleur : +${pourcentDegre(cal.k)} % par degré`
+        + `${cal.k_personnel ? ", calculé avec tes pesées une fois l'effort de chaque sortie retiré." : " (valeur par défaut : il faut deux pesées à au moins 8 °C d'écart pour le personnaliser)."}`
+      : `Estimée avec ton poids (course) et ta FTP (vélo). Effet de la chaleur : +${pourcentDegre(cal.k)} % par degré. Active les pesées pour l'affiner.`)
+      + " La chaleur s'ajoute à l'effort : un fractionné fait transpirer plus qu'une sortie longue, et chaque degré en plus ajoute le même pourcentage aux deux.");
     $("[data-si-pesees-faites]").hidden = !cal.pesees;
     // Historique des pesées, la plus récente en premier
     $("[data-liste-pesees]").innerHTML = (profil.pesees || []).slice().reverse().map(p => {
@@ -2034,7 +2058,10 @@ document.addEventListener("input", ev => {
   if (el.dataset.champ === "duree" && !el.dataset.bidon) { prep.duree = Math.max(0, Math.round(lireNombre(el.value))); noterTrio("duree"); afficherCalculs(); }
   else if (el.dataset.champ === "distance") { prep.distance = Math.max(0, depuisAffichageDistance(lireNombre(el.value))); noterTrio("distance"); afficherCalculs(); }
   else if (el.dataset.bidon !== undefined && el.dataset.champ === "volume") prep.bidons[el.dataset.bidon].volume = depuisAffichageVolume(Number(el.value) || 0);
-  else if (el.dataset.bidon !== undefined && el.dataset.champ === "sel_g") prep.bidons[el.dataset.bidon].sodium = Math.max(0, Math.round(lireNombre(el.value) * 4000));
+  else if (el.dataset.bidon !== undefined && el.dataset.champ === "sel_g") {
+    prep.bidons[el.dataset.bidon].sodium = Math.max(0, Math.round(lireNombre(el.value) * 4000));
+    $(`[data-sodium-bidon="${el.dataset.bidon}"]`).textContent = texteSodium(prep.bidons[el.dataset.bidon].sodium);
+  }
   else if (el.dataset.bidon !== undefined && el.dataset.champ === "glucides") prep.bidons[el.dataset.bidon].glucides = Math.max(0, Math.round(lireNombre(el.value) * 10));
   else if (el.dataset.champ === "allure") { prep.allure = lireAllure(el.value); noterTrio("rythme"); afficherCalculs(); }
   else if (el.dataset.champ === "vitesse") { prep.vitesse = Math.max(0, lireNombre(el.value)); noterTrio("rythme"); afficherCalculs(); }

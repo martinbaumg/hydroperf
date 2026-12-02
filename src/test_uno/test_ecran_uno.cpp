@@ -33,7 +33,7 @@ void setup() {
   // La librairie envoie à 32 MHz par défaut, trop vite pour le ST7735 avec des fils volants :
   // un octet déformé peut devenir une commande "reset" ou "veille" et l'écran devient blanc
   tft.setSPISpeed(8000000);
-  tft.fillScreen(ST77XX_BLACK);   // remet tous les pixels à zéro au démarrage
+  tft.fillScreen(ST77XX_BLACK);
 
   tft.setTextColor(ST77XX_WHITE);
   tft.setTextSize(2);

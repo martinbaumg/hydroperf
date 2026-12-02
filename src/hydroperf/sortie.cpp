@@ -7,16 +7,13 @@
 #include "ecran.h"
 #include "stockage.h"
 
-// =====================================================================================
-// Algorithme HydroPerf v2 (voir docs/algorithme_v2_reponses_et_synthese et ..._tour3)
-//
-//   Sueur    = min(S_base × R_effort × R_météo, 2,5 L/h)
-//   À boire  = min(f × Sueur, plafond)       f selon la durée prévue, entre 0,5 et 0,8
-//   Compteur += À boire chaque seconde ; alerte dès 2 gorgées, 1 à effort dur (au moins 4 min après la
-//   précédente) ou au bout de 20 min ; N = min(3, ⌊compteur / gorgée⌋) gorgées, au moins 1.
-// =====================================================================================
+// Algorithme d'hydratation
+//   Sueur   = min(S_base × R_effort × R_météo, 2,5 L/h)
+//   À boire = min(f × Sueur, plafond), f entre 0,5 et 0,8 selon la durée prévue
+//   Le compteur reçoit « À boire » chaque seconde. Alerte quand il atteint les gorgées visées
+//   (au moins 4 min après la précédente) ou au bout de 20 min : N = min(3, ⌊compteur / gorgée⌋), au moins 1.
 
-// ---------- Constantes (origine de chaque valeur dans les documents) ----------
+// ---------- Constantes ----------
 static const float I_REF = 0.65;                    // intensité d'une sortie longue (référence)
 static const float R_EFFORT_MIN = 0.2;              // on transpire un peu même à faible effort
 static const float R_EFFORT_MAX = 1 / I_REF;        // valeur atteinte à FC max
@@ -32,8 +29,7 @@ static const float PLAFOND = 0.8;                   // L/h : haut de la fourchet
 static const float PLAFOND_PESEES = 1.0;            // L/h : si les pesées montrent qu'il transpire beaucoup
 static const int INTERVALLE_MIN = 4 * 60;           // secondes minimum entre deux alertes
 static const int INTERVALLE_MAX = 20 * 60;          // rappel de sécurité
-// Gorgées visées par alerte selon l'intensité : plus l'effort est dur, plus on boit par petites quantités
-// (l'estomac se vide moins vite et on a du mal à avaler en soufflant fort)
+// Au-delà de cet effort, 1 gorgée par alerte au lieu de 2 : l'estomac se vide moins vite
 static const float R_EFFORT_DUR = 1.1;
 // GORGEES_MAX (3, les barres de l'écran) vient de ecran.h
 static const int ATTENTE_RECUP_MAX = 15 * 60;       // en course, on attend la récup si elle arrive dans 15 min
@@ -51,7 +47,7 @@ static const size_t MAX_BIDONS = 3;
 
 // ---------- Petits outils ----------
 
-// Renvoie la valeur reçue si elle fait partie de la liste, sinon la première de la liste
+// Valeur reçue si elle est dans la liste, sinon la première
 static const char* choix(const char* texte, std::initializer_list<const char*> valeurs) {
   for (const char* c : valeurs) {
     if (strcmp(texte, c) == 0) return c;
@@ -1223,9 +1219,21 @@ static void referenceApresPesee(const char* sport, JsonObject resultat) {
   resultat["reference"] = arrondi(c.sBase, 0.01);
   resultat["nb_pesees"] = c.nbPesees;
   resultat["at_ref"] = arrondi(c.atRef, 0.1);
+  resultat["k"] = arrondi(c.k, 0.001);
+  // Cette pesée seule, ramenée à une sortie longue tranquille et à AT_ref
+  JsonArrayConst pesees = profil["pesees"].as<JsonArrayConst>();
+  if (pesees.size() > 0) {
+    JsonObjectConst p = pesees[pesees.size() - 1];
+    float s = p["s"];
+    if (!p["at"].isNull()) {
+      s *= exp(-c.k * ((float)p["at"] - c.atRef));
+      resultat["ressenti"] = p["at"];
+    }
+    resultat["ramenee"] = arrondi(s, 0.01);
+  }
 }
 
-// Pesée de fin de sortie (questionnaire) : {"poids_apres":69.2, "reste":"vides|quart|moitie|pleins", "hors":false}
+// Pesée de fin de sortie (bilan ou questionnaire) : {"poids_apres":69.2, "reste":"vides|quart|moitie|pleins", "hors":false}
 bool sortiePesee(JsonVariantConst recu, JsonObject resultat) {
   if (dernierResume.isNull() || !(dernierResume["pesee"] | false)) return false;
   float avant = dernierResume["poids_avant"] | 0.0, apres = recu["poids_apres"] | 0.0;
@@ -1372,7 +1380,7 @@ static void avancerUneSeconde() {
 
   // Fin de l'affichage de la consigne : la LED s'éteint (l'écran s'éteint tout seul)
   if (alerteDue()) {
-    // En plein effort, on attend la récupération, mais jamais plus de 15 min
+    // En plein effort, on attend la récupération : 15 min au plus (5 à vélo)
     bool attendre = attendreRecup() && (!s.attente || s.duree - s.debutAttente < (uint32_t)attenteMaxRecup());
     if (!attendre) declencherAlerte();
     else if (!s.attente) { s.attente = true; s.debutAttente = s.duree; }
@@ -1441,6 +1449,8 @@ void sortieEtat(JsonDocument& doc) {
   calcul["a_boire"] = arrondi(s.aBoire, 0.01);
   calcul["plafond"] = plafond(c);
   calcul["compteur"] = round(s.compteur);
+  calcul["k"] = arrondi(c.k, 0.001);
+  calcul["at_ref"] = c.atRef;
   if (s.phase != AUCUNE) {
     doc["phase"]["nom"] = NOMS_PHASES[s.phase];
     doc["phase"]["repetition"] = s.repetition;

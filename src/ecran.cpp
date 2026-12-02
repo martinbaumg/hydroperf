@@ -78,7 +78,7 @@ void ecranTick() {
 void ecranInit() {
   pinMode(TFT_BL, OUTPUT);
   tft.initR(INITR_BLACKTAB);
-  tft.setRotation(1);  // Paysage : 160 de large, 128 de haut
+  tft.setRotation(1);  // paysage, 160 × 128
   tft.fillScreen(ST77XX_BLACK);
   allumer();
 }

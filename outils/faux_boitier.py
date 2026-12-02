@@ -3,8 +3,8 @@
     python3 outils/faux_boitier.py web/index.html 8765
     puis ouvrir http://localhost:8765
 
-Outil de test : POST /test/avancer?s=600 fait avancer la sortie en cours de 600 secondes.
-L'algorithme (v2) est le même que dans src/hydroperf/sortie.cpp : toute modification doit être faite des deux côtés.
+POST /test/avancer?s=600 fait avancer la sortie en cours de 600 s.
+L'algorithme est le même que dans src/hydroperf/sortie.cpp : toute modification se fait des deux côtés.
 """
 import copy
 import json
@@ -672,7 +672,8 @@ def etat_sortie():
              calcul={"s_base": arrondi(cal["s_base"], 0.01), "r_effort": arrondi(s["r_effort"], 0.01),
                      "r_meteo": arrondi(s["r_meteo"], 0.01), "sueur": arrondi(s["sueur"], 0.01),
                      "part": arrondi(s["part"], 0.01), "a_boire": arrondi(s["a_boire"], 0.01),
-                     "plafond": plafond(cal), "compteur": round(s["compteur"])},
+                     "plafond": plafond(cal), "compteur": round(s["compteur"]), "k": arrondi(cal["k"], 0.001),
+                     "at_ref": cal["at_ref"]},
              bidons=[dict(b, bu=round(b["bu"])) for b in s["bidons"]])
     e["mesures"] = {"fc": a_cardio(), "puissance": a_puissance(s["sport"]), "vitesse": a_vitesse()}
     if s["seance"] == "fractionne":
@@ -702,7 +703,10 @@ def ajouter_point_pesee(sport, sueur, r_effort, ressenti, fiable):
 
 def reference_apres_pesee(sport, r):
     cal = calibration(famille(sport))
-    r.update(reference=arrondi(cal["s_base"], 0.01), nb_pesees=cal["pesees"], at_ref=arrondi(cal["at_ref"], 0.1))
+    p = profil["pesees"][-1]  # cette pesée, ramenée à une sortie longue tranquille et à AT_ref
+    ramenee = p["s"] * (math.exp(-cal["k"] * (p["at"] - cal["at_ref"])) if p.get("at") is not None else 1)
+    r.update(reference=arrondi(cal["s_base"], 0.01), nb_pesees=cal["pesees"], at_ref=arrondi(cal["at_ref"], 0.1),
+             ramenee=arrondi(ramenee, 0.01), k=arrondi(cal["k"], 0.001), ressenti=p.get("at"))
 
 
 def pesee_manuelle(recu):
@@ -980,15 +984,17 @@ class Gestion(BaseHTTPRequestHandler):
             if 0 < km < 500:
                 retour["distance_reelle"] = round(km, 1)
                 corriger_derniere_sortie(km)
+            pesee_ici = None   # pesée faite dans le questionnaire (sans bilan avant)
             if isinstance(corps.get("pesee"), dict):
-                r = pesee(corps["pesee"])
-                if r:
-                    retour["pesee"] = r
+                pesee_ici = pesee(corps["pesee"])
+                if pesee_ici:
+                    retour["pesee"] = pesee_ici
             for k, v in dernier_bilan.items():
                 retour.setdefault(k, v)
             dernier_bilan.clear()
             retours.append(retour)
-            return self.repondre({"ok": True, **({"pesee": retour["pesee"]} if "pesee" in retour else {})})
+            # La pesée du bilan a déjà été montrée à l'utilisateur : on ne renvoie que celle du questionnaire
+            return self.repondre({"ok": True, **({"pesee": pesee_ici} if pesee_ici else {})})
         elif chemin == "/api/retours/effacer":
             retours.clear()
         elif chemin == "/test/avancer" and s:

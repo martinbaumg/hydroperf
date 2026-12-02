@@ -179,9 +179,8 @@ void effacerHistorique() {
   supprimerFichier(FICHIER_HISTORIQUE);
 }
 
-// Distance réellement parcourue, donnée à la fin : on corrige la dernière sortie de l'historique
-// (sa distance, et l'allure moyenne de son résumé). On recopie le fichier en changeant la dernière ligne.
-// Bilan de fin de sortie corrigé par l'utilisateur : distance (km) et eau vraiment bue (mL), < 0 = inchangé
+// Bilan corrigé par l'utilisateur : distance (km) et eau vraiment bue (mL), < 0 = inchangé.
+// On recopie le fichier de l'historique en changeant sa dernière ligne.
 bool corrigerDerniereSortie(float km, float bu) {
   File src = LittleFS.open(FICHIER_HISTORIQUE, "r");
   if (!src) return false;

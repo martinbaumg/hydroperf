@@ -1,8 +1,8 @@
-"""Tests de l'algorithme HydroPerf v2 (version Python du faux boîtier, identique à sortie.cpp).
+"""Tests de l'algorithme (version Python du faux boîtier, identique à sortie.cpp).
 
     python3 outils/test_algo.py
 
-Chaque test reprend un exemple des documents ou une sortie type ; le script s'arrête au premier échec.
+Le script s'arrête au premier échec.
 """
 import copy
 import math
@@ -52,7 +52,7 @@ def test_sodium():
 
 
 def test_calibration_k():
-    """Exemple du document : 0,80 L/h à 18 °C et 1,05 L/h à 28 °C donnent k = 0,027."""
+    """0,80 L/h à 18 °C et 1,05 L/h à 28 °C donnent k = 0,027."""
     reinitialiser(pesees=[{"f": "course", "s": 0.80, "at": 18, "fiable": True},
                           {"f": "course", "s": 1.05, "at": 28, "fiable": True}])
     cal = fb.calibration("course")
@@ -290,6 +290,24 @@ def test_pesee_manuelle():
     assert cal["pesees"] == 1 and cal["at_ref"] == 18
     proche(cal["s_base"], 1.0)
     assert "erreur" in fb.pesee_manuelle({"sport": "course", "duree": 20, "poids_avant": 72, "poids_apres": 71})
+
+
+def test_pesee_ramenee():
+    """Après une pesée, l'appli affiche aussi la pesée ramenée à une sortie longue tranquille et à AT_ref."""
+    reinitialiser(allure_ref=340)
+    base = {"sport": "course", "seance": "longue", "duree": 60, "poids_avant": 72.4, "poids_apres": 71.7, "bu": 300,
+            "allure": 340}
+    fb.pesee_manuelle(dict(base, ressenti=15))
+    r = fb.pesee_manuelle(dict(base, duree=55, poids_avant=72.0, poids_apres=71.4, bu=450, allure=319, ressenti=15))
+    proche(r["sueur"], 1.15)
+    proche(r["ramenee"], r["sueur"] / r["r_effort"])  # même température : seul l'effort joue
+    proche(r["reference"], (1.00 + r["ramenee"]) / 2)
+    # Première pesée à 18 °C, deuxième à 13 °C : la deuxième est ramenée à 18 °C (× e^(0,03 × 5))
+    reinitialiser(allure_ref=340)
+    fb.pesee_manuelle(dict(base, ressenti=18))
+    r = fb.pesee_manuelle(dict(base, ressenti=13))
+    assert r["at_ref"] == 18 and r["ressenti"] == 13
+    proche(r["ramenee"], 1.00 * math.exp(0.03 * 5))
 
 
 if __name__ == "__main__":
